@@ -1,12 +1,847 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hello World</title>
+  <meta name="description" content="每天进步 1%，一年后成为原来的 37.8 倍。">
+  <title>x378 — 每天进步 1%</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --ink: #141413;
+      --ink-muted: #6e6b64;
+      --ink-soft: rgba(20, 20, 19, 0.28);
+      --ink-faint: rgba(20, 20, 19, 0.13);
+      --ink-hairline: rgba(20, 20, 19, 0.09);
+      --area-top: rgba(20, 20, 19, 0.075);
+      --area-bottom: rgba(20, 20, 19, 0);
+      --accent: #a23b2b;
+      --paper-noise: 0.028;
+      --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "PMingLiU", Georgia, serif;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #10100f;
+      --ink: #f1efe9;
+      --ink-muted: #98948b;
+      --ink-soft: rgba(241, 239, 233, 0.30);
+      --ink-faint: rgba(241, 239, 233, 0.15);
+      --ink-hairline: rgba(241, 239, 233, 0.10);
+      --area-top: rgba(241, 239, 233, 0.085);
+      --area-bottom: rgba(241, 239, 233, 0);
+      --accent: #d4604d;
+      --paper-noise: 0.032;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      transition: background-color 0.35s ease, color 0.35s ease;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 细微棉纸颗粒层 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      opacity: var(--paper-noise);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    }
+
+    .page {
+      max-width: 960px;
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: clamp(24px, 4vw, 44px) clamp(20px, 5vw, 40px) clamp(24px, 4vw, 36px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 顶部极简导航 */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      font-weight: 500;
+    }
+
+    .brand svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .icon-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      color: var(--ink-muted);
+      cursor: pointer;
+      padding: 4px;
+      font-family: var(--sans);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 0.25s ease, transform 0.35s ease;
+    }
+
+    .icon-btn:hover {
+      color: var(--ink);
+    }
+
+    .theme-glyph {
+      width: 17px;
+      height: 17px;
+      display: block;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="dark"] .theme-glyph {
+      transform: rotate(180deg);
+    }
+
+    /* 主体视觉 */
+    main {
+      padding: clamp(32px, 6vh, 64px) 0 clamp(28px, 5vh, 48px);
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      letter-spacing: 0.28em;
+      color: var(--ink-muted);
+      margin-bottom: clamp(18px, 3vw, 28px);
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 22px;
+      height: 1px;
+      background: var(--ink-soft);
+      display: inline-block;
+    }
+
+    .hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px 32px;
+      margin-bottom: clamp(20px, 3.5vw, 36px);
+    }
+
+    .hero-number {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(4.2rem, 13.5vw, 8.6rem);
+      line-height: 0.88;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: baseline;
+      user-select: none;
+    }
+
+    .hero-times {
+      font-size: 0.42em;
+      color: var(--ink-muted);
+      margin-right: 0.14em;
+      font-weight: 300;
+      transform: translateY(-0.18em);
+      display: inline-block;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      padding-bottom: 6px;
+      text-align: right;
+    }
+
+    .meta-day {
+      font-family: var(--serif);
+      font-size: clamp(18px, 2.4vw, 24px);
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-formula {
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-formula sup {
+      font-size: 0.72em;
+      vertical-align: super;
+      line-height: 0;
+    }
+
+    .meta-contrast {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      opacity: 0.75;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 图表容器 */
+    .stage {
+      position: relative;
+      width: 100%;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      touch-action: pan-y;
+    }
+
+    svg#chart {
+      width: 100%;
+      height: auto;
+      display: block;
+      cursor: crosshair;
+      overflow: visible;
+    }
+
+    .line-baseline {
+      stroke: var(--ink-soft);
+      stroke-width: 0.9;
+      stroke-dasharray: 3 5;
+      fill: none;
+    }
+
+    .line-floor {
+      stroke: var(--ink-faint);
+      stroke-width: 0.9;
+      fill: none;
+    }
+
+    .line-ghost {
+      stroke: var(--ink-faint);
+      stroke-width: 1.1;
+      fill: none;
+    }
+
+    .line-decay {
+      stroke: var(--ink-muted);
+      stroke-opacity: 0.38;
+      stroke-width: 1;
+      fill: none;
+    }
+
+    .line-growth {
+      stroke: var(--ink);
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    .area-fill {
+      fill: url(#areaGrad);
+    }
+
+    .tick {
+      stroke: var(--ink-faint);
+      stroke-width: 0.8;
+    }
+
+    .tick-month {
+      stroke: var(--ink-soft);
+      stroke-width: 0.9;
+    }
+
+    .tick-key {
+      stroke: var(--ink);
+      stroke-opacity: 0.55;
+      stroke-width: 1;
+    }
+
+    .guide-line {
+      stroke: var(--ink-soft);
+      stroke-width: 0.9;
+      stroke-dasharray: 2 3;
+    }
+
+    .milestone-dot {
+      fill: var(--bg);
+      stroke: var(--ink-soft);
+      stroke-width: 1.2;
+      transition: stroke 0.25s ease, fill 0.25s ease;
+    }
+
+    .milestone-dot.reached {
+      stroke: var(--ink);
+    }
+
+    .active-halo {
+      fill: var(--accent);
+      opacity: 0.16;
+    }
+
+    .active-dot {
+      fill: var(--accent);
+    }
+
+    /* 与 SVG 左右边距严丝合缝对齐的极简滑块 */
+    .scrubber-wrap {
+      margin-top: 2px;
+      position: relative;
+      height: 24px;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="range"]#daySlider {
+      -webkit-appearance: none;
+      appearance: none;
+      margin: 0;
+      margin-left: calc(1.818% - 7px);
+      width: calc(95.909% + 14px);
+      height: 24px;
+      background: transparent;
+      cursor: ew-resize;
+    }
+
+    input[type="range"]#daySlider:focus {
+      outline: none;
+    }
+
+    input[type="range"]#daySlider::-webkit-slider-runnable-track {
+      height: 1px;
+      background: var(--ink-hairline);
+    }
+
+    input[type="range"]#daySlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      margin-top: -6.5px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 1.5px solid var(--ink);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    input[type="range"]#daySlider:hover::-webkit-slider-thumb,
+    input[type="range"]#daySlider:focus-visible::-webkit-slider-thumb {
+      transform: scale(1.18);
+      border-color: var(--accent);
+    }
+
+    input[type="range"]#daySlider::-moz-range-track {
+      height: 1px;
+      background: var(--ink-hairline);
+    }
+
+    input[type="range"]#daySlider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 1.5px solid var(--ink);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .axis-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      padding: 0 1.818% 0 2.273%;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .axis-hint {
+      letter-spacing: 0.12em;
+      opacity: 0.72;
+    }
+
+    /* 四个可点击里程碑 */
+    .milestones {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+      margin-top: clamp(32px, 5vh, 48px);
+    }
+
+    .ms-item {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-top: 1px solid var(--ink-hairline);
+      padding: 14px 0 4px;
+      text-align: left;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.25s ease, opacity 0.25s ease;
+      font-family: var(--sans);
+    }
+
+    .ms-item:hover,
+    .ms-item.active {
+      border-top-color: var(--ink);
+    }
+
+    .ms-item.active .ms-day {
+      color: var(--accent);
+    }
+
+    .ms-day {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.25s ease;
+    }
+
+    .ms-val {
+      font-family: var(--serif);
+      font-size: clamp(20px, 2.6vw, 26px);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ms-note {
+      font-size: 12px;
+      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+      margin-top: 5px;
+    }
+
+    .epigraph {
+      margin-top: clamp(32px, 5.5vh, 52px);
+      font-family: var(--serif);
+      font-size: 14px;
+      letter-spacing: 0.22em;
+      color: var(--ink-muted);
+      text-align: right;
+    }
+
+    /* 极简页脚 */
+    footer {
+      border-top: 1px solid var(--ink-hairline);
+      padding-top: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    footer sup {
+      font-size: 0.72em;
+      vertical-align: super;
+      line-height: 0;
+    }
+
+    /* 移动端适配 */
+    @media (max-width: 640px) {
+      .hero {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .hero-meta {
+        align-items: flex-start;
+        text-align: left;
+      }
+
+      .axis-hint {
+        display: none;
+      }
+
+      .milestones {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 24px;
+      }
+
+      .epigraph {
+        text-align: left;
+      }
+    }
+  </style>
 </head>
 <body>
-  <h1>Hello World</h1>
-  <p>域名已成功解析到 GitHub Pages。</p>
+  <div class="page">
+    <header>
+      <a class="brand" href="/" aria-label="x378.cn 首页">
+        <!-- 极简几何符号：上升斜杠与平衡圆点 -->
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="6.5" cy="7.5" r="2.2" stroke="currentColor" stroke-width="1.5"/>
+          <circle cx="17.5" cy="16.5" r="2.2" fill="currentColor"/>
+          <line x1="6" y1="18.5" x2="18.5" y2="5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span>x378.cn</span>
+      </a>
+
+      <div class="actions">
+        <button class="icon-btn" id="replayBtn" type="button" aria-label="重播增长动画">重播</button>
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="切换明暗主题" title="切换白昼 / 墨夜">
+          <svg class="theme-glyph" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div class="eyebrow">每天进步 1%</div>
+
+      <section class="hero" aria-live="polite">
+        <div class="hero-number">
+          <span class="hero-times">×</span><span id="heroValue">37.8</span>
+        </div>
+
+        <div class="hero-meta">
+          <div class="meta-day" id="dayLabel">第 365 天</div>
+          <div class="meta-formula">1.01<sup id="powSup">365</sup> = <span id="powVal">37.8</span></div>
+          <div class="meta-contrast">对照 0.99<sup id="decaySup">365</sup> = <span id="decayVal">0.03</span></div>
+        </div>
+      </section>
+
+      <section class="stage">
+        <div class="chart-wrap">
+          <svg id="chart" viewBox="0 0 880 320" role="img" aria-label="1.01 的 365 次方复利曲线">
+            <defs>
+              <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style="stop-color: var(--area-top);"/>
+                <stop offset="100%" style="stop-color: var(--area-bottom);"/>
+              </linearGradient>
+              <clipPath id="revealClip">
+                <rect id="clipRect" x="0" y="0" width="880" height="320"/>
+              </clipPath>
+            </defs>
+
+            <rect x="0" y="0" width="880" height="320" fill="transparent"/>
+
+            <!-- 底轴、基准线与未展开的暗线轮廓 -->
+            <line id="floorLine" class="line-floor" x1="16" y1="286" x2="860" y2="286"/>
+            <line id="baseLine" class="line-baseline"/>
+            <path id="ghostPath" class="line-ghost"/>
+            <g id="ticksGroup"></g>
+
+            <!-- 随进度展开的填充区、衰减线与增长曲线 -->
+            <g clip-path="url(#revealClip)">
+              <path id="areaPath" class="area-fill"/>
+              <path id="decayPath" class="line-decay"/>
+              <path id="growthPath" class="line-growth"/>
+            </g>
+
+            <!-- 节点与当前坐标引导 -->
+            <line id="guideLine" class="guide-line"/>
+            <g id="milestoneDots"></g>
+            <circle id="activeHalo" class="active-halo" r="11"/>
+            <circle id="activeDot" class="active-dot" r="4.5"/>
+          </svg>
+        </div>
+
+        <div class="scrubber-wrap">
+          <input id="daySlider" type="range" min="0" max="365" value="365" step="1" aria-label="查看第 0 至 365 天">
+        </div>
+
+        <div class="axis-labels">
+          <span>第 0 天</span>
+          <span class="axis-hint">悬停或拖动曲线，查看每一天</span>
+          <span>第 365 天</span>
+        </div>
+      </section>
+
+      <section class="milestones" id="milestones" aria-label="关键时间节点"></section>
+
+      <div class="epigraph">微小的斜率，交给时间。</div>
+    </main>
+
+    <footer>
+      <span>1.01<sup>365</sup> ≈ 37.8 &nbsp;·&nbsp; 0.99<sup>365</sup> ≈ 0.03</span>
+      <span>x378.cn &nbsp;·&nbsp; © 2026</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const W = 880, H = 320;
+      const PAD_L = 16, PAD_R = 20, PAD_T = 28, PAD_B = 34;
+      const PLOT_W = W - PAD_L - PAD_R;
+      const PLOT_H = H - PAD_T - PAD_B;
+      const BASE_Y = PAD_T + PLOT_H;
+      const DAYS = 365;
+      const MAX_V = 39;
+
+      const MILESTONES = [
+        { day: 70,  note: "首次翻倍" },
+        { day: 180, note: "半程蓄势" },
+        { day: 270, note: "曲线昂起" },
+        { day: 365, note: "时间复利" }
+      ];
+
+      const xOf = (d) => PAD_L + (d / DAYS) * PLOT_W;
+      const yOf = (v) => PAD_T + PLOT_H * (1 - v / MAX_V);
+      const fmt = (v) => (v >= 10 ? v.toFixed(1) : v.toFixed(2));
+      const el = (tag, attrs) => {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+        return node;
+      };
+
+      const svg = document.getElementById("chart");
+      const baseLine = document.getElementById("baseLine");
+      const ghostPath = document.getElementById("ghostPath");
+      const areaPath = document.getElementById("areaPath");
+      const decayPath = document.getElementById("decayPath");
+      const growthPath = document.getElementById("growthPath");
+      const clipRect = document.getElementById("clipRect");
+      const ticksGroup = document.getElementById("ticksGroup");
+      const guideLine = document.getElementById("guideLine");
+      const milestoneDots = document.getElementById("milestoneDots");
+      const activeHalo = document.getElementById("activeHalo");
+      const activeDot = document.getElementById("activeDot");
+      const slider = document.getElementById("daySlider");
+
+      const heroValue = document.getElementById("heroValue");
+      const dayLabel = document.getElementById("dayLabel");
+      const powSup = document.getElementById("powSup");
+      const powVal = document.getElementById("powVal");
+      const decaySup = document.getElementById("decaySup");
+      const decayVal = document.getElementById("decayVal");
+      const milestonesBox = document.getElementById("milestones");
+      const replayBtn = document.getElementById("replayBtn");
+      const themeBtn = document.getElementById("themeBtn");
+
+      // 主题读取与切换
+      try {
+        const saved = localStorage.getItem("x378-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+
+      themeBtn.addEventListener("click", () => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem("x378-theme", next); } catch (_) {}
+      });
+
+      // 绘制基准线 y = 1.00
+      const y1 = yOf(1);
+      baseLine.setAttribute("x1", PAD_L);
+      baseLine.setAttribute("x2", PAD_L + PLOT_W);
+      baseLine.setAttribute("y1", y1.toFixed(2));
+      baseLine.setAttribute("y2", y1.toFixed(2));
+
+      // 构建曲线路径
+      const gPts = [];
+      const dPts = [];
+      for (let d = 0; d <= DAYS; d++) {
+        const x = xOf(d).toFixed(2);
+        gPts.push(`${d === 0 ? "M" : "L"}${x},${yOf(Math.pow(1.01, d)).toFixed(2)}`);
+        dPts.push(`${d === 0 ? "M" : "L"}${x},${yOf(Math.pow(0.99, d)).toFixed(2)}`);
+      }
+      const gD = gPts.join(" ");
+      ghostPath.setAttribute("d", gD);
+      growthPath.setAttribute("d", gD);
+      decayPath.setAttribute("d", dPts.join(" "));
+      areaPath.setAttribute("d", `${gD} L${xOf(DAYS).toFixed(2)},${BASE_Y} L${xOf(0).toFixed(2)},${BASE_Y} Z`);
+
+      // 365 天微刻度尺
+      const keyDays = new Set(MILESTONES.map((m) => m.day));
+      const tickFrag = document.createDocumentFragment();
+      for (let d = 0; d <= DAYS; d++) {
+        const x = xOf(d).toFixed(2);
+        const isKey = keyDays.has(d);
+        const isMonth = d % 30 === 0 && d !== 0;
+        const len = isKey ? 11 : isMonth ? 7 : 3.5;
+        tickFrag.appendChild(el("line", {
+          x1: x, x2: x,
+          y1: BASE_Y, y2: BASE_Y + len,
+          class: isKey ? "tick-key" : isMonth ? "tick-month" : "tick"
+        }));
+      }
+      ticksGroup.appendChild(tickFrag);
+
+      // 里程碑圆点与底部按钮
+      const dotMap = new Map();
+      const btnMap = new Map();
+
+      MILESTONES.forEach((m) => {
+        const cx = xOf(m.day).toFixed(2);
+        const cy = yOf(Math.pow(1.01, m.day)).toFixed(2);
+        const dot = el("circle", { cx, cy, r: 3.4, class: "milestone-dot" });
+        milestoneDots.appendChild(dot);
+        dotMap.set(m.day, dot);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ms-item";
+        btn.innerHTML =
+          `<div class="ms-day">第 ${m.day} 天</div>` +
+          `<div class="ms-val">×${fmt(Math.pow(1.01, m.day))}</div>` +
+          `<div class="ms-note">${m.note}</div>`;
+        btn.addEventListener("click", () => animateTo(m.day, 650));
+        milestonesBox.appendChild(btn);
+        btnMap.set(m.day, btn);
+      });
+
+      let currentDay = DAYS;
+      let rafId = null;
+
+      function render(day) {
+        const dClamped = Math.max(0, Math.min(DAYS, day));
+        const dRound = Math.round(dClamped);
+        currentDay = dClamped;
+
+        const gVal = Math.pow(1.01, dRound);
+        const dVal = Math.pow(0.99, dRound);
+        const cx = xOf(dClamped);
+        const cy = yOf(Math.pow(1.01, dClamped));
+
+        clipRect.setAttribute("width", (cx + 1.5).toFixed(2));
+        guideLine.setAttribute("x1", cx.toFixed(2));
+        guideLine.setAttribute("x2", cx.toFixed(2));
+        guideLine.setAttribute("y1", cy.toFixed(2));
+        guideLine.setAttribute("y2", BASE_Y);
+
+        activeHalo.setAttribute("cx", cx.toFixed(2));
+        activeHalo.setAttribute("cy", cy.toFixed(2));
+        activeDot.setAttribute("cx", cx.toFixed(2));
+        activeDot.setAttribute("cy", cy.toFixed(2));
+
+        heroValue.textContent = fmt(gVal);
+        dayLabel.textContent = `第 ${dRound} 天`;
+        powSup.textContent = dRound;
+        powVal.textContent = fmt(gVal);
+        decaySup.textContent = dRound;
+        decayVal.textContent = fmt(dVal);
+
+        if (Number(slider.value) !== dRound) slider.value = dRound;
+
+        MILESTONES.forEach((m) => {
+          dotMap.get(m.day).classList.toggle("reached", dRound >= m.day);
+          btnMap.get(m.day).classList.toggle("active", dRound === m.day);
+        });
+      }
+
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function stopAnim() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function animateTo(target, duration = 1500, from = currentDay) {
+        stopAnim();
+        if (reducedMotion || duration <= 0) {
+          render(target);
+          return;
+        }
+        const start = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          render(from + (target - from) * ease);
+          if (t < 1) {
+            rafId = requestAnimationFrame(step);
+          } else {
+            rafId = null;
+            render(target);
+          }
+        }
+        rafId = requestAnimationFrame(step);
+      }
+
+      // 滑块与曲线直接交互
+      slider.addEventListener("input", () => {
+        stopAnim();
+        render(Number(slider.value));
+      });
+
+      function dayFromPointer(e) {
+        const rect = svg.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * W;
+        return Math.max(0, Math.min(DAYS, Math.round(((x - PAD_L) / PLOT_W) * DAYS)));
+      }
+
+      let dragging = false;
+      svg.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        stopAnim();
+        svg.setPointerCapture?.(e.pointerId);
+        render(dayFromPointer(e));
+      });
+      svg.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "mouse" || dragging) {
+          stopAnim();
+          render(dayFromPointer(e));
+        }
+      });
+      svg.addEventListener("pointerup", () => { dragging = false; });
+      svg.addEventListener("pointercancel", () => { dragging = false; });
+
+      replayBtn.addEventListener("click", () => animateTo(DAYS, 1500, 0));
+
+      // 初次加载从第 0 天推演到第 365 天
+      render(0);
+      animateTo(DAYS, 1550, 0);
+    })();
+  </script>
 </body>
 </html>
