@@ -517,6 +517,37 @@
     }
   </style>
 </head>
+  <div id="mowan" style="position:fixed;right:20px;bottom:20px;text-align:center;z-index:99;user-select:none;">
+  <div id="mowan-tip" style="font:12px/1.2 monospace;background:#fff;color:#111;border:2px solid #111;padding:3px 6px;margin-bottom:4px;">hi, welcome</div>
+  <img id="mowan-img" src="./墨丸_像素_01_wave.gif" alt="墨丸" style="width:96px;height:96px;image-rendering:pixelated;cursor:pointer;display:block;margin:0 auto;">
+</div>
+
+<script>
+  const dir = './墨丸_像素_01_';
+  const img = document.getElementById('mowan-img');
+  const tip = document.getElementById('mowan-tip');
+  let idleTimer, resetTimer;
+
+  const play = (name, backToBlinkMs = 0) => {
+    img.src = dir + name + '.gif';
+    clearTimeout(resetTimer);
+    if (backToBlinkMs) resetTimer = setTimeout(() => img.src = dir + 'blink.gif', backToBlinkMs);
+  };
+
+  const resetIdle = () => {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => play('sleep'), 30000);
+  };
+
+  setTimeout(() => { play('blink'); tip.style.display = 'none'; }, 2500);
+
+  img.onclick = () => { play('bounce', 1500); resetIdle(); };
+  img.onmouseenter = () => { play('question'); resetIdle(); };
+  img.onmouseleave = () => { play('blink'); resetIdle(); };
+  ['mousemove', 'scroll', 'keydown'].forEach(e => addEventListener(e, resetIdle, { passive: true }));
+  resetIdle();
+</script>
+
 <body>
   <div class="page">
     <header>
