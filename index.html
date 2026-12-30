@@ -490,7 +490,7 @@
       line-height: 0;
     }
 
-    /* 墨丸像素挂件：居中大幅度弹跳出场 → 滑落右下角待机 */
+    /* 墨丸像素挂件：居中大跳 → 滑落右下角 → 甩飞缓落 + 转圈晕眩 */
     @keyframes mowan-jump {
       0%   { opacity: 0; transform: translate(-50%, 60%) scale(0.3); }
       22%  { opacity: 1; transform: translate(-50%, -145%) scale(1.25); }
@@ -499,6 +499,15 @@
       68%  { transform: translate(-50%, -44%) scale(1.04, 0.95); }
       82%  { transform: translate(-50%, -62%) scale(0.99, 1.02); }
       100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @keyframes mowan-dizzy {
+      0%   { transform: rotate(0deg) translate(0, 0); }
+      20%  { transform: rotate(-18deg) translate(-4px, 2px); }
+      40%  { transform: rotate(16deg) translate(5px, -3px); }
+      60%  { transform: rotate(-14deg) translate(-3px, -2px); }
+      80%  { transform: rotate(14deg) translate(4px, 2px); }
+      100% { transform: rotate(0deg) translate(0, 0); }
     }
 
     #mowan {
@@ -534,6 +543,11 @@
       margin: 0 auto;
       touch-action: none;
       -webkit-user-drag: none;
+      transform-origin: center center;
+    }
+
+    #mowan-img.dizzy {
+      animation: mowan-dizzy 0.42s linear infinite;
     }
 
     /* 移动端适配 */
@@ -896,32 +910,131 @@
       animateTo(DAYS, 1550, 0);
     })();
 
-    // 墨丸：居中大跳出场 → 滑落右下角 → 鼠标/触控任意拖动（适配手机/平板/电脑）
+    // 墨丸：居中大跳出场 → 滑落右下角 → 甩飞缓落 + 转圈晕眩
     (function () {
       const dir = "./墨丸_像素_01_";
       const box = document.getElementById("mowan");
       const img = document.getElementById("mowan-img");
       const tip = document.getElementById("mowan-tip");
-      let idleTimer, resetTimer, settleTimer;
-      let dragging = false, moved = false, settled = false;
+
+      let idleTimer, resetTimer, settleTimer, dizzyTimer, tipFadeTimer;
+      let physRaf = null;
+      let dragging = false, moved = false, settled = false, dizzy = false;
       let startX = 0, startY = 0, origL = 0, origT = 0;
+
+      // 甩飞速度采样 & 转圈角度累计
+      let trail = [];
+      let lastSegX = 0, lastSegY = 0, lastAng = null, turnAccum = 0;
+
+      const getPad = () => Math.min(24, Math.max(12, Math.round(window.innerWidth * 0.03)));
 
       const play = (name, backToBlinkMs = 0) => {
         img.src = dir + name + ".gif";
         clearTimeout(resetTimer);
-        if (backToBlinkMs) {
-          resetTimer = setTimeout(() => { img.src = dir + "blink.gif"; }, backToBlinkMs);
+        if (backToBlinkMs && !dizzy) {
+          resetTimer = setTimeout(() => { if (!dizzy) img.src = dir + "blink.gif"; }, backToBlinkMs);
         }
       };
 
       const resetIdle = () => {
         clearTimeout(idleTimer);
-        idleTimer = setTimeout(() => play("sleep"), 30000);
+        idleTimer = setTimeout(() => { if (!dizzy && !physRaf) play("sleep"); }, 30000);
+      };
+
+      const showTip = (text) => {
+        clearTimeout(tipFadeTimer);
+        tip.textContent = text;
+        tip.style.display = "block";
+        requestAnimationFrame(() => { tip.style.opacity = "1"; });
       };
 
       const hideTip = () => {
+        if (dizzy) return;
         tip.style.opacity = "0";
-        setTimeout(() => { tip.style.display = "none"; }, 350);
+        clearTimeout(tipFadeTimer);
+        tipFadeTimer = setTimeout(() => {
+          if (!dizzy) tip.style.display = "none";
+        }, 350);
+      };
+
+      const stopPhysics = () => {
+        if (physRaf !== null) {
+          cancelAnimationFrame(physRaf);
+          physRaf = null;
+        }
+      };
+
+      const triggerDizzy = () => {
+        dizzy = true;
+        img.classList.add("dizzy");
+        play("question");
+        showTip("晕了... @_@");
+        clearTimeout(dizzyTimer);
+        dizzyTimer = setTimeout(() => {
+          dizzy = false;
+          img.classList.remove("dizzy");
+          play("blink");
+          hideTip();
+          resetIdle();
+        }, 3500);
+      };
+
+      const startPhysics = (vx0, vy0) => {
+        stopPhysics();
+        let x = parseFloat(box.style.left) || 0;
+        let y = parseFloat(box.style.top) || 0;
+        let vx = Math.max(-1400, Math.min(1400, vx0));
+        let vy = Math.max(-1500, Math.min(1200, vy0));
+        let lastTime = performance.now();
+        let swayTime = 0;
+
+        if (!dizzy) play("bounce");
+
+        const step = (now) => {
+          const dt = Math.min(0.032, (now - lastTime) / 1000);
+          lastTime = now;
+          swayTime += dt;
+
+          const pad = getPad();
+          const maxL = Math.max(0, window.innerWidth - box.offsetWidth);
+          const maxT = Math.max(0, window.innerHeight - box.offsetHeight - pad * 0.5);
+
+          if (vy < 0) {
+            // 上升阶段：自然抛物线减速
+            vy += 1100 * dt;
+            vx *= Math.pow(0.45, dt);
+          } else {
+            // 下落阶段：飘落阻尼 + 轻微左右摇曳，缓慢降落
+            vy += 260 * dt;
+            if (vy > 135) vy = 135;
+            vx *= Math.pow(0.22, dt);
+            x += Math.sin(swayTime * 4.5) * 42 * dt;
+          }
+
+          x += vx * dt;
+          y += vy * dt;
+
+          // 左右边界回弹
+          if (x < 0) { x = 0; vx = Math.abs(vx) * 0.55; }
+          if (x > maxL) { x = maxL; vx = -Math.abs(vx) * 0.55; }
+          // 顶边回弹
+          if (y < 0) { y = 0; vy = Math.abs(vy) * 0.35; }
+
+          box.style.left = x + "px";
+          box.style.top = y + "px";
+
+          if (y >= maxT) {
+            box.style.top = maxT + "px";
+            physRaf = null;
+            if (!dizzy) play("blink");
+            resetIdle();
+            return;
+          }
+
+          physRaf = requestAnimationFrame(step);
+        };
+
+        physRaf = requestAnimationFrame(step);
       };
 
       const clampIntoView = () => {
@@ -937,7 +1050,7 @@
       // 开场居中大跳挥手 2.6 秒后，平滑滑到右下角待机
       settleTimer = setTimeout(() => {
         if (settled) return;
-        const pad = Math.min(24, Math.max(12, Math.round(window.innerWidth * 0.03)));
+        const pad = getPad();
         const targetL = Math.max(pad, window.innerWidth - box.offsetWidth - pad);
         const targetT = Math.max(pad, window.innerHeight - box.offsetHeight - pad);
 
@@ -953,13 +1066,16 @@
         setTimeout(() => {
           box.style.transition = "none";
           settled = true;
-          play("blink");
-          hideTip();
+          if (!dizzy) {
+            play("blink");
+            hideTip();
+          }
         }, 700);
       }, 2600);
 
       img.addEventListener("pointerdown", (e) => {
         clearTimeout(settleTimer);
+        stopPhysics();
         const rect = box.getBoundingClientRect();
         box.style.animation = "none";
         box.style.transition = "none";
@@ -971,6 +1087,11 @@
         origT = rect.top;
         startX = e.clientX;
         startY = e.clientY;
+        lastSegX = e.clientX;
+        lastSegY = e.clientY;
+        lastAng = null;
+        turnAccum = 0;
+        trail = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
         dragging = true;
         moved = false;
         img.style.cursor = "grabbing";
@@ -980,30 +1101,81 @@
 
       img.addEventListener("pointermove", (e) => {
         if (!dragging) return;
+        const now = performance.now();
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
         if (Math.hypot(dx, dy) > 5) moved = true;
+
         const maxL = Math.max(0, window.innerWidth - box.offsetWidth);
         const maxT = Math.max(0, window.innerHeight - box.offsetHeight);
         box.style.left = Math.min(Math.max(0, origL + dx), maxL) + "px";
         box.style.top = Math.min(Math.max(0, origT + dy), maxT) + "px";
+
+        // 采样甩飞速度（保留最近 120ms）
+        trail.push({ x: e.clientX, y: e.clientY, t: now });
+        while (trail.length > 2 && now - trail[0].t > 120) trail.shift();
+
+        // 计算拖动拐角累计，转够 ~2.25 圈触发晕眩
+        const sx = e.clientX - lastSegX;
+        const sy = e.clientY - lastSegY;
+        if (Math.hypot(sx, sy) > 10) {
+          const ang = Math.atan2(sy, sx);
+          if (lastAng !== null) {
+            let diff = ang - lastAng;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            turnAccum += diff;
+            if (Math.abs(turnAccum) >= Math.PI * 4.5) {
+              turnAccum = 0;
+              triggerDizzy();
+            }
+          }
+          lastAng = ang;
+          lastSegX = e.clientX;
+          lastSegY = e.clientY;
+        }
       });
 
       const endDrag = () => {
         if (!dragging) return;
         dragging = false;
         img.style.cursor = "grab";
+
         if (!moved) {
-          play("bounce", 1500);
-          hideTip();
+          if (!dizzy) {
+            play("bounce", 1500);
+            hideTip();
+          }
+          resetIdle();
+          return;
         }
-        resetIdle();
+
+        // 计算松手瞬时速度
+        let vx = 0, vy = 0;
+        if (trail.length >= 2) {
+          const first = trail[0];
+          const last = trail[trail.length - 1];
+          const dt = Math.max(0.016, (last.t - first.t) / 1000);
+          vx = (last.x - first.x) / dt;
+          vy = (last.y - first.y) / dt;
+        }
+
+        const speed = Math.hypot(vx, vy);
+        const maxT = Math.max(0, window.innerHeight - box.offsetHeight - getPad() * 0.5);
+        const curT = parseFloat(box.style.top) || 0;
+
+        // 只要有甩动力度，或者停在半空，就触发抛飞/缓慢飘落
+        if (speed > 200 || curT < maxT - 8) {
+          startPhysics(vx, vy);
+        } else {
+          resetIdle();
+        }
       };
 
       img.addEventListener("pointerup", endDrag);
       img.addEventListener("pointercancel", endDrag);
-      img.addEventListener("mouseenter", () => { if (!dragging && settled) play("question"); resetIdle(); });
-      img.addEventListener("mouseleave", () => { if (!dragging && settled) play("blink"); resetIdle(); });
+      img.addEventListener("mouseenter", () => { if (!dragging && settled && !dizzy && !physRaf) play("question"); resetIdle(); });
+      img.addEventListener("mouseleave", () => { if (!dragging && settled && !dizzy && !physRaf) play("blink"); resetIdle(); });
       window.addEventListener("resize", clampIntoView);
       ["mousemove", "scroll", "keydown", "touchstart"].forEach((e) => addEventListener(e, resetIdle, { passive: true }));
       resetIdle();
