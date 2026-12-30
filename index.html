@@ -490,6 +490,46 @@
       line-height: 0;
     }
 
+    /* 墨丸像素挂件 */
+    @keyframes mowan-pop {
+      0%   { opacity: 0; transform: translateY(110px) scale(0.45); }
+      65%  { opacity: 1; transform: translateY(-14px) scale(1.06); }
+      85%  { transform: translateY(4px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    #mowan {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      text-align: center;
+      z-index: 99;
+      user-select: none;
+      animation: mowan-pop 0.65s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+    }
+
+    #mowan-tip {
+      font: 12px/1.2 monospace;
+      background: var(--bg);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      padding: 3px 6px;
+      margin-bottom: 4px;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    #mowan-img {
+      width: 96px;
+      height: 96px;
+      image-rendering: pixelated;
+      cursor: grab;
+      display: block;
+      margin: 0 auto;
+      touch-action: none;
+      -webkit-user-drag: none;
+    }
+
     /* 移动端适配 */
     @media (max-width: 640px) {
       .hero {
@@ -517,36 +557,6 @@
     }
   </style>
 </head>
-  <div id="mowan" style="position:fixed;right:20px;bottom:20px;text-align:center;z-index:99;user-select:none;">
-  <div id="mowan-tip" style="font:12px/1.2 monospace;background:#fff;color:#111;border:2px solid #111;padding:3px 6px;margin-bottom:4px;">hi, welcome</div>
-  <img id="mowan-img" src="./墨丸_像素_01_wave.gif" alt="墨丸" style="width:96px;height:96px;image-rendering:pixelated;cursor:pointer;display:block;margin:0 auto;">
-</div>
-
-<script>
-  const dir = './墨丸_像素_01_';
-  const img = document.getElementById('mowan-img');
-  const tip = document.getElementById('mowan-tip');
-  let idleTimer, resetTimer;
-
-  const play = (name, backToBlinkMs = 0) => {
-    img.src = dir + name + '.gif';
-    clearTimeout(resetTimer);
-    if (backToBlinkMs) resetTimer = setTimeout(() => img.src = dir + 'blink.gif', backToBlinkMs);
-  };
-
-  const resetIdle = () => {
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => play('sleep'), 30000);
-  };
-
-  setTimeout(() => { play('blink'); tip.style.display = 'none'; }, 2500);
-
-  img.onclick = () => { play('bounce', 1500); resetIdle(); };
-  img.onmouseenter = () => { play('question'); resetIdle(); };
-  img.onmouseleave = () => { play('blink'); resetIdle(); };
-  ['mousemove', 'scroll', 'keydown'].forEach(e => addEventListener(e, resetIdle, { passive: true }));
-  resetIdle();
-</script>
 
 <body>
   <div class="page">
@@ -643,6 +653,12 @@
       <span>1.01<sup>365</sup> ≈ 37.8 &nbsp;·&nbsp; 0.99<sup>365</sup> ≈ 0.03</span>
       <span>x378.cn &nbsp;·&nbsp; © 2026</span>
     </footer>
+  </div>
+
+  <!-- 墨丸像素 01 -->
+  <div id="mowan">
+    <div id="mowan-tip">hi, welcome</div>
+    <img id="mowan-img" src="./墨丸_像素_01_wave.gif" alt="墨丸" draggable="false">
   </div>
 
   <script>
@@ -872,6 +888,79 @@
       // 初次加载从第 0 天推演到第 365 天
       render(0);
       animateTo(DAYS, 1550, 0);
+    })();
+
+    // 墨丸：开场跳出挥手 + 鼠标/触控拖动 + 交互动作
+    (function () {
+      const dir = "./墨丸_像素_01_";
+      const box = document.getElementById("mowan");
+      const img = document.getElementById("mowan-img");
+      const tip = document.getElementById("mowan-tip");
+      let idleTimer, resetTimer;
+      let dragging = false, moved = false, startX = 0, startY = 0, origL = 0, origT = 0;
+
+      const play = (name, backToBlinkMs = 0) => {
+        img.src = dir + name + ".gif";
+        clearTimeout(resetTimer);
+        if (backToBlinkMs) {
+          resetTimer = setTimeout(() => { img.src = dir + "blink.gif"; }, backToBlinkMs);
+        }
+      };
+
+      const resetIdle = () => {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => play("sleep"), 30000);
+      };
+
+      setTimeout(() => {
+        play("blink");
+        tip.style.opacity = "0";
+        setTimeout(() => { tip.style.display = "none"; }, 300);
+      }, 2800);
+
+      img.addEventListener("pointerdown", (e) => {
+        const rect = box.getBoundingClientRect();
+        box.style.animation = "none";
+        box.style.right = "auto";
+        box.style.bottom = "auto";
+        box.style.left = rect.left + "px";
+        box.style.top = rect.top + "px";
+        origL = rect.left;
+        origT = rect.top;
+        startX = e.clientX;
+        startY = e.clientY;
+        dragging = true;
+        moved = false;
+        img.style.cursor = "grabbing";
+        img.setPointerCapture(e.pointerId);
+        resetIdle();
+      });
+
+      img.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.hypot(dx, dy) > 5) moved = true;
+        const maxL = window.innerWidth - box.offsetWidth;
+        const maxT = window.innerHeight - box.offsetHeight;
+        box.style.left = Math.min(Math.max(0, origL + dx), maxL) + "px";
+        box.style.top = Math.min(Math.max(0, origT + dy), maxT) + "px";
+      });
+
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        img.style.cursor = "grab";
+        if (!moved) play("bounce", 1500);
+        resetIdle();
+      };
+
+      img.addEventListener("pointerup", endDrag);
+      img.addEventListener("pointercancel", endDrag);
+      img.addEventListener("mouseenter", () => { if (!dragging) play("question"); resetIdle(); });
+      img.addEventListener("mouseleave", () => { if (!dragging) play("blink"); resetIdle(); });
+      ["mousemove", "scroll", "keydown"].forEach((e) => addEventListener(e, resetIdle, { passive: true }));
+      resetIdle();
     })();
   </script>
 </body>
