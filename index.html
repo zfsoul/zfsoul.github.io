@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="每天进步 1%，一年后成为原来的 37.8 倍。">
   <title>x378 — 每天进步 1%</title>
   <style>
@@ -490,38 +490,44 @@
       line-height: 0;
     }
 
-    /* 墨丸像素挂件 */
-    @keyframes mowan-pop {
-      0%   { opacity: 0; transform: translateY(110px) scale(0.45); }
-      65%  { opacity: 1; transform: translateY(-14px) scale(1.06); }
-      85%  { transform: translateY(4px) scale(0.97); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+    /* 墨丸像素挂件：居中大幅度弹跳出场 → 滑落右下角待机 */
+    @keyframes mowan-jump {
+      0%   { opacity: 0; transform: translate(-50%, 60%) scale(0.3); }
+      22%  { opacity: 1; transform: translate(-50%, -145%) scale(1.25); }
+      38%  { transform: translate(-50%, -32%) scale(1.08, 0.88); }
+      52%  { transform: translate(-50%, -95%) scale(0.95, 1.1); }
+      68%  { transform: translate(-50%, -44%) scale(1.04, 0.95); }
+      82%  { transform: translate(-50%, -62%) scale(0.99, 1.02); }
+      100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
     }
 
     #mowan {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
       text-align: center;
       z-index: 99;
       user-select: none;
-      animation: mowan-pop 0.65s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+      animation: mowan-jump 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: left, top, transform;
     }
 
     #mowan-tip {
-      font: 12px/1.2 monospace;
+      font: clamp(11px, 2.8vw, 13px)/1.2 monospace;
       background: var(--bg);
       color: var(--ink);
       border: 2px solid var(--ink);
-      padding: 3px 6px;
-      margin-bottom: 4px;
+      padding: 4px 8px;
+      margin-bottom: 6px;
+      white-space: nowrap;
       pointer-events: none;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.35s ease;
     }
 
     #mowan-img {
-      width: 96px;
-      height: 96px;
+      width: clamp(72px, 16vw, 112px);
+      height: clamp(72px, 16vw, 112px);
       image-rendering: pixelated;
       cursor: grab;
       display: block;
@@ -890,14 +896,15 @@
       animateTo(DAYS, 1550, 0);
     })();
 
-    // 墨丸：开场跳出挥手 + 鼠标/触控拖动 + 交互动作
+    // 墨丸：居中大跳出场 → 滑落右下角 → 鼠标/触控任意拖动（适配手机/平板/电脑）
     (function () {
       const dir = "./墨丸_像素_01_";
       const box = document.getElementById("mowan");
       const img = document.getElementById("mowan-img");
       const tip = document.getElementById("mowan-tip");
-      let idleTimer, resetTimer;
-      let dragging = false, moved = false, startX = 0, startY = 0, origL = 0, origT = 0;
+      let idleTimer, resetTimer, settleTimer;
+      let dragging = false, moved = false, settled = false;
+      let startX = 0, startY = 0, origL = 0, origT = 0;
 
       const play = (name, backToBlinkMs = 0) => {
         img.src = dir + name + ".gif";
@@ -912,19 +919,54 @@
         idleTimer = setTimeout(() => play("sleep"), 30000);
       };
 
-      setTimeout(() => {
-        play("blink");
+      const hideTip = () => {
         tip.style.opacity = "0";
-        setTimeout(() => { tip.style.display = "none"; }, 300);
-      }, 2800);
+        setTimeout(() => { tip.style.display = "none"; }, 350);
+      };
+
+      const clampIntoView = () => {
+        if (!settled) return;
+        const maxL = Math.max(0, window.innerWidth - box.offsetWidth);
+        const maxT = Math.max(0, window.innerHeight - box.offsetHeight);
+        const curL = parseFloat(box.style.left) || 0;
+        const curT = parseFloat(box.style.top) || 0;
+        box.style.left = Math.min(Math.max(0, curL), maxL) + "px";
+        box.style.top = Math.min(Math.max(0, curT), maxT) + "px";
+      };
+
+      // 开场居中大跳挥手 2.6 秒后，平滑滑到右下角待机
+      settleTimer = setTimeout(() => {
+        if (settled) return;
+        const pad = Math.min(24, Math.max(12, Math.round(window.innerWidth * 0.03)));
+        const targetL = Math.max(pad, window.innerWidth - box.offsetWidth - pad);
+        const targetT = Math.max(pad, window.innerHeight - box.offsetHeight - pad);
+
+        box.style.animation = "none";
+        box.style.transition = "left 0.68s cubic-bezier(0.22,1,0.36,1), top 0.68s cubic-bezier(0.22,1,0.36,1), transform 0.68s cubic-bezier(0.22,1,0.36,1)";
+
+        requestAnimationFrame(() => {
+          box.style.left = targetL + "px";
+          box.style.top = targetT + "px";
+          box.style.transform = "translate(0, 0) scale(1)";
+        });
+
+        setTimeout(() => {
+          box.style.transition = "none";
+          settled = true;
+          play("blink");
+          hideTip();
+        }, 700);
+      }, 2600);
 
       img.addEventListener("pointerdown", (e) => {
+        clearTimeout(settleTimer);
         const rect = box.getBoundingClientRect();
         box.style.animation = "none";
-        box.style.right = "auto";
-        box.style.bottom = "auto";
+        box.style.transition = "none";
+        box.style.transform = "none";
         box.style.left = rect.left + "px";
         box.style.top = rect.top + "px";
+        settled = true;
         origL = rect.left;
         origT = rect.top;
         startX = e.clientX;
@@ -941,8 +983,8 @@
         const dx = e.clientX - startX;
         const dy = e.clientY - startY;
         if (Math.hypot(dx, dy) > 5) moved = true;
-        const maxL = window.innerWidth - box.offsetWidth;
-        const maxT = window.innerHeight - box.offsetHeight;
+        const maxL = Math.max(0, window.innerWidth - box.offsetWidth);
+        const maxT = Math.max(0, window.innerHeight - box.offsetHeight);
         box.style.left = Math.min(Math.max(0, origL + dx), maxL) + "px";
         box.style.top = Math.min(Math.max(0, origT + dy), maxT) + "px";
       });
@@ -951,15 +993,19 @@
         if (!dragging) return;
         dragging = false;
         img.style.cursor = "grab";
-        if (!moved) play("bounce", 1500);
+        if (!moved) {
+          play("bounce", 1500);
+          hideTip();
+        }
         resetIdle();
       };
 
       img.addEventListener("pointerup", endDrag);
       img.addEventListener("pointercancel", endDrag);
-      img.addEventListener("mouseenter", () => { if (!dragging) play("question"); resetIdle(); });
-      img.addEventListener("mouseleave", () => { if (!dragging) play("blink"); resetIdle(); });
-      ["mousemove", "scroll", "keydown"].forEach((e) => addEventListener(e, resetIdle, { passive: true }));
+      img.addEventListener("mouseenter", () => { if (!dragging && settled) play("question"); resetIdle(); });
+      img.addEventListener("mouseleave", () => { if (!dragging && settled) play("blink"); resetIdle(); });
+      window.addEventListener("resize", clampIntoView);
+      ["mousemove", "scroll", "keydown", "touchstart"].forEach((e) => addEventListener(e, resetIdle, { passive: true }));
       resetIdle();
     })();
   </script>
