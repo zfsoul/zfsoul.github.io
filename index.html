@@ -522,11 +522,6 @@
       animation: mowan-jump 1s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    #mowan.corner {
-      right: clamp(12px, 3vw, 24px);
-      bottom: clamp(12px, 3vw, 24px);
-    }
-
     #mowan-tip {
       font: clamp(11px, 2.8vw, 13px)/1.2 monospace;
       background: var(--bg);
@@ -923,7 +918,7 @@
       animateTo(DAYS, 1550, 0);
     })();
 
-    // 墨丸：预加载 + 会话首访大跳 + 曲线联动 + 甩飞缓落 + 转圈晕眩
+    // 墨丸：预加载 + 每次居中大跳 + 曲线联动 + 甩飞缓落 + 转圈晕眩
     (function () {
       const dir = "./墨丸_像素_01_";
       const box = document.getElementById("mowan");
@@ -1066,55 +1061,41 @@
         box.style.top = Math.min(Math.max(0, curT), maxT) + "px";
       };
 
-      // 判断是否本会话首次打开：首访居中大跳，刷新直接在右下角待机
-      let greeted = false;
-      try {
-        greeted = sessionStorage.getItem("mowan-greeted") === "1";
-        sessionStorage.setItem("mowan-greeted", "1");
-      } catch (_) {}
+      // 每次打开/刷新都从正中间大跳挥手，2.6 秒后平滑滑到右下角
+      box.classList.add("intro");
+      settleTimer = setTimeout(() => {
+        if (settled) return;
+        const pad = getPad();
+        const targetL = Math.max(pad, window.innerWidth - box.offsetWidth - pad);
+        const targetT = Math.max(pad, window.innerHeight - box.offsetHeight - pad);
 
-      if (greeted) {
-        box.classList.add("corner");
-        tip.style.display = "none";
-        tip.style.opacity = "0";
-        settled = true;
-        play("blink");
-      } else {
-        box.classList.add("intro");
-        settleTimer = setTimeout(() => {
-          if (settled) return;
-          const pad = getPad();
-          const targetL = Math.max(pad, window.innerWidth - box.offsetWidth - pad);
-          const targetT = Math.max(pad, window.innerHeight - box.offsetHeight - pad);
+        box.style.animation = "none";
+        box.style.left = "50%";
+        box.style.top = "50%";
+        box.style.transition = "left 0.68s cubic-bezier(0.22,1,0.36,1), top 0.68s cubic-bezier(0.22,1,0.36,1), transform 0.68s cubic-bezier(0.22,1,0.36,1)";
 
-          box.style.animation = "none";
-          box.style.left = "50%";
-          box.style.top = "50%";
-          box.style.transition = "left 0.68s cubic-bezier(0.22,1,0.36,1), top 0.68s cubic-bezier(0.22,1,0.36,1), transform 0.68s cubic-bezier(0.22,1,0.36,1)";
+        requestAnimationFrame(() => {
+          box.style.left = targetL + "px";
+          box.style.top = targetT + "px";
+          box.style.transform = "translate(0, 0) scale(1)";
+        });
 
-          requestAnimationFrame(() => {
-            box.style.left = targetL + "px";
-            box.style.top = targetT + "px";
-            box.style.transform = "translate(0, 0) scale(1)";
-          });
-
-          setTimeout(() => {
-            box.style.transition = "none";
-            box.classList.remove("intro");
-            settled = true;
-            if (!dizzy) {
-              play("blink");
-              hideTip();
-            }
-          }, 700);
-        }, 2600);
-      }
+        setTimeout(() => {
+          box.style.transition = "none";
+          box.classList.remove("intro");
+          settled = true;
+          if (!dizzy) {
+            play("blink");
+            hideTip();
+          }
+        }, 700);
+      }, 2600);
 
       img.addEventListener("pointerdown", (e) => {
         clearTimeout(settleTimer);
         stopPhysics();
         const rect = box.getBoundingClientRect();
-        box.classList.remove("intro", "corner");
+        box.classList.remove("intro");
         box.style.animation = "none";
         box.style.transition = "none";
         box.style.transform = "none";
