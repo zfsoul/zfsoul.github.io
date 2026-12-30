@@ -490,7 +490,7 @@
       line-height: 0;
     }
 
-    /* 墨丸像素挂件：居中大跳 → 滑落右下角 → 甩飞缓落 + 转圈晕眩 */
+    /* 墨丸像素挂件：居中大跳 → 滑落右下角 → 甩飞缓落 + 转圈晕眩 GIF */
     @keyframes mowan-jump {
       0%   { opacity: 0; transform: translate(-50%, 60%) scale(0.3); }
       22%  { opacity: 1; transform: translate(-50%, -145%) scale(1.25); }
@@ -499,15 +499,6 @@
       68%  { transform: translate(-50%, -44%) scale(1.04, 0.95); }
       82%  { transform: translate(-50%, -62%) scale(0.99, 1.02); }
       100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    }
-
-    @keyframes mowan-dizzy {
-      0%   { transform: rotate(0deg) translate(0, 0); }
-      20%  { transform: rotate(-18deg) translate(-4px, 2px); }
-      40%  { transform: rotate(16deg) translate(5px, -3px); }
-      60%  { transform: rotate(-14deg) translate(-3px, -2px); }
-      80%  { transform: rotate(14deg) translate(4px, 2px); }
-      100% { transform: rotate(0deg) translate(0, 0); }
     }
 
     #mowan {
@@ -543,11 +534,6 @@
       margin: 0 auto;
       touch-action: none;
       -webkit-user-drag: none;
-      transform-origin: center center;
-    }
-
-    #mowan-img.dizzy {
-      animation: mowan-dizzy 0.42s linear infinite;
     }
 
     /* 移动端适配 */
@@ -910,7 +896,7 @@
       animateTo(DAYS, 1550, 0);
     })();
 
-    // 墨丸：居中大跳出场 → 滑落右下角 → 甩飞缓落 + 转圈晕眩
+    // 墨丸：居中大跳出场 → 滑落右下角 → 甩飞缓落 + 转圈真晕眩 GIF
     (function () {
       const dir = "./墨丸_像素_01_";
       const box = document.getElementById("mowan");
@@ -966,13 +952,11 @@
 
       const triggerDizzy = () => {
         dizzy = true;
-        img.classList.add("dizzy");
-        play("question");
+        play("dizzy");
         showTip("晕了... @_@");
         clearTimeout(dizzyTimer);
         dizzyTimer = setTimeout(() => {
           dizzy = false;
-          img.classList.remove("dizzy");
           play("blink");
           hideTip();
           resetIdle();
@@ -1115,7 +1099,7 @@
         trail.push({ x: e.clientX, y: e.clientY, t: now });
         while (trail.length > 2 && now - trail[0].t > 120) trail.shift();
 
-        // 计算拖动拐角累计，转够 ~2.25 圈触发晕眩
+        // 计算拖动拐角累计，转够 ~2.25 圈触发晕眩 GIF
         const sx = e.clientX - lastSegX;
         const sy = e.clientY - lastSegY;
         if (Math.hypot(sx, sy) > 10) {
