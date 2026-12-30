@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="每天进步 1%，一年后成为原来的 37.8 倍。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="x378 — 每天进步 1%">
+  <meta property="og:description" content="1.01 的 365 次方 ≈ 37.8。微小的斜率，交给时间。">
+  <meta property="og:url" content="https://x378.cn/">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='5' fill='%23f6f4ef'/%3E%3Ccircle cx='7' cy='7.5' r='2.2' stroke='%23141413' stroke-width='1.5'/%3E%3Ccircle cx='17' cy='16.5' r='2.2' fill='%23141413'/%3E%3Cline x1='6' y1='18.5' x2='18' y2='5.5' stroke='%23141413' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E">
   <title>x378 — 每天进步 1%</title>
   <style>
     :root {
@@ -490,7 +496,7 @@
       line-height: 0;
     }
 
-    /* 墨丸像素挂件：居中大跳 → 滑落右下角 → 甩飞缓落 + 转圈晕眩 GIF */
+    /* 墨丸像素挂件 */
     @keyframes mowan-jump {
       0%   { opacity: 0; transform: translate(-50%, 60%) scale(0.3); }
       22%  { opacity: 1; transform: translate(-50%, -145%) scale(1.25); }
@@ -503,14 +509,22 @@
 
     #mowan {
       position: fixed;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
       text-align: center;
       z-index: 99;
       user-select: none;
-      animation: mowan-jump 1s cubic-bezier(0.22, 1, 0.36, 1) both;
       will-change: left, top, transform;
+    }
+
+    #mowan.intro {
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      animation: mowan-jump 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    #mowan.corner {
+      right: clamp(12px, 3vw, 24px);
+      bottom: clamp(12px, 3vw, 24px);
     }
 
     #mowan-tip {
@@ -534,6 +548,12 @@
       margin: 0 auto;
       touch-action: none;
       -webkit-user-drag: none;
+      transition: filter 0.35s ease;
+    }
+
+    /* 墨夜模式下给黑色轮廓加极细微光，保持立体清晰 */
+    html[data-theme="dark"] #mowan-img {
+      filter: drop-shadow(0 0 1px rgba(241, 239, 233, 0.55)) drop-shadow(0 0 4px rgba(241, 239, 233, 0.16));
     }
 
     /* 移动端适配 */
@@ -793,6 +813,7 @@
       });
 
       let currentDay = DAYS;
+      let lastRoundedDay = -1;
       let rafId = null;
 
       function render(day) {
@@ -829,6 +850,12 @@
           dotMap.get(m.day).classList.toggle("reached", dRound >= m.day);
           btnMap.get(m.day).classList.toggle("active", dRound === m.day);
         });
+
+        // 到达第 365 天时，联动墨丸开心弹跳
+        if (dRound === DAYS && lastRoundedDay !== DAYS && window.__mowanCelebrate) {
+          window.__mowanCelebrate();
+        }
+        lastRoundedDay = dRound;
       }
 
       const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -896,19 +923,24 @@
       animateTo(DAYS, 1550, 0);
     })();
 
-    // 墨丸：居中大跳出场 → 滑落右下角 → 甩飞缓落 + 转圈真晕眩 GIF
+    // 墨丸：预加载 + 会话首访大跳 + 曲线联动 + 甩飞缓落 + 转圈晕眩
     (function () {
       const dir = "./墨丸_像素_01_";
       const box = document.getElementById("mowan");
       const img = document.getElementById("mowan-img");
       const tip = document.getElementById("mowan-tip");
 
+      // 静默预加载全部 6 个 GIF，切换零闪烁
+      ["wave", "blink", "bounce", "question", "sleep", "dizzy"].forEach((name) => {
+        const pre = new Image();
+        pre.src = dir + name + ".gif";
+      });
+
       let idleTimer, resetTimer, settleTimer, dizzyTimer, tipFadeTimer;
       let physRaf = null;
       let dragging = false, moved = false, settled = false, dizzy = false;
       let startX = 0, startY = 0, origL = 0, origT = 0;
 
-      // 甩飞速度采样 & 转圈角度累计
       let trail = [];
       let lastSegX = 0, lastSegY = 0, lastAng = null, turnAccum = 0;
 
@@ -950,6 +982,13 @@
         }
       };
 
+      // 供曲线第 365 天调用的联动庆祝
+      window.__mowanCelebrate = () => {
+        if (!settled || dizzy || dragging || physRaf) return;
+        play("bounce", 1600);
+        resetIdle();
+      };
+
       const triggerDizzy = () => {
         dizzy = true;
         play("dizzy");
@@ -984,11 +1023,9 @@
           const maxT = Math.max(0, window.innerHeight - box.offsetHeight - pad * 0.5);
 
           if (vy < 0) {
-            // 上升阶段：自然抛物线减速
             vy += 1100 * dt;
             vx *= Math.pow(0.45, dt);
           } else {
-            // 下落阶段：飘落阻尼 + 轻微左右摇曳，缓慢降落
             vy += 260 * dt;
             if (vy > 135) vy = 135;
             vx *= Math.pow(0.22, dt);
@@ -998,10 +1035,8 @@
           x += vx * dt;
           y += vy * dt;
 
-          // 左右边界回弹
           if (x < 0) { x = 0; vx = Math.abs(vx) * 0.55; }
           if (x > maxL) { x = maxL; vx = -Math.abs(vx) * 0.55; }
-          // 顶边回弹
           if (y < 0) { y = 0; vy = Math.abs(vy) * 0.35; }
 
           box.style.left = x + "px";
@@ -1022,7 +1057,7 @@
       };
 
       const clampIntoView = () => {
-        if (!settled) return;
+        if (!settled || !box.style.left) return;
         const maxL = Math.max(0, window.innerWidth - box.offsetWidth);
         const maxT = Math.max(0, window.innerHeight - box.offsetHeight);
         const curL = parseFloat(box.style.left) || 0;
@@ -1031,39 +1066,60 @@
         box.style.top = Math.min(Math.max(0, curT), maxT) + "px";
       };
 
-      // 开场居中大跳挥手 2.6 秒后，平滑滑到右下角待机
-      settleTimer = setTimeout(() => {
-        if (settled) return;
-        const pad = getPad();
-        const targetL = Math.max(pad, window.innerWidth - box.offsetWidth - pad);
-        const targetT = Math.max(pad, window.innerHeight - box.offsetHeight - pad);
+      // 判断是否本会话首次打开：首访居中大跳，刷新直接在右下角待机
+      let greeted = false;
+      try {
+        greeted = sessionStorage.getItem("mowan-greeted") === "1";
+        sessionStorage.setItem("mowan-greeted", "1");
+      } catch (_) {}
 
-        box.style.animation = "none";
-        box.style.transition = "left 0.68s cubic-bezier(0.22,1,0.36,1), top 0.68s cubic-bezier(0.22,1,0.36,1), transform 0.68s cubic-bezier(0.22,1,0.36,1)";
+      if (greeted) {
+        box.classList.add("corner");
+        tip.style.display = "none";
+        tip.style.opacity = "0";
+        settled = true;
+        play("blink");
+      } else {
+        box.classList.add("intro");
+        settleTimer = setTimeout(() => {
+          if (settled) return;
+          const pad = getPad();
+          const targetL = Math.max(pad, window.innerWidth - box.offsetWidth - pad);
+          const targetT = Math.max(pad, window.innerHeight - box.offsetHeight - pad);
 
-        requestAnimationFrame(() => {
-          box.style.left = targetL + "px";
-          box.style.top = targetT + "px";
-          box.style.transform = "translate(0, 0) scale(1)";
-        });
+          box.style.animation = "none";
+          box.style.left = "50%";
+          box.style.top = "50%";
+          box.style.transition = "left 0.68s cubic-bezier(0.22,1,0.36,1), top 0.68s cubic-bezier(0.22,1,0.36,1), transform 0.68s cubic-bezier(0.22,1,0.36,1)";
 
-        setTimeout(() => {
-          box.style.transition = "none";
-          settled = true;
-          if (!dizzy) {
-            play("blink");
-            hideTip();
-          }
-        }, 700);
-      }, 2600);
+          requestAnimationFrame(() => {
+            box.style.left = targetL + "px";
+            box.style.top = targetT + "px";
+            box.style.transform = "translate(0, 0) scale(1)";
+          });
+
+          setTimeout(() => {
+            box.style.transition = "none";
+            box.classList.remove("intro");
+            settled = true;
+            if (!dizzy) {
+              play("blink");
+              hideTip();
+            }
+          }, 700);
+        }, 2600);
+      }
 
       img.addEventListener("pointerdown", (e) => {
         clearTimeout(settleTimer);
         stopPhysics();
         const rect = box.getBoundingClientRect();
+        box.classList.remove("intro", "corner");
         box.style.animation = "none";
         box.style.transition = "none";
         box.style.transform = "none";
+        box.style.right = "auto";
+        box.style.bottom = "auto";
         box.style.left = rect.left + "px";
         box.style.top = rect.top + "px";
         settled = true;
@@ -1095,11 +1151,9 @@
         box.style.left = Math.min(Math.max(0, origL + dx), maxL) + "px";
         box.style.top = Math.min(Math.max(0, origT + dy), maxT) + "px";
 
-        // 采样甩飞速度（保留最近 120ms）
         trail.push({ x: e.clientX, y: e.clientY, t: now });
         while (trail.length > 2 && now - trail[0].t > 120) trail.shift();
 
-        // 计算拖动拐角累计，转够 ~2.25 圈触发晕眩 GIF
         const sx = e.clientX - lastSegX;
         const sy = e.clientY - lastSegY;
         if (Math.hypot(sx, sy) > 10) {
@@ -1134,7 +1188,6 @@
           return;
         }
 
-        // 计算松手瞬时速度
         let vx = 0, vy = 0;
         if (trail.length >= 2) {
           const first = trail[0];
@@ -1148,7 +1201,6 @@
         const maxT = Math.max(0, window.innerHeight - box.offsetHeight - getPad() * 0.5);
         const curT = parseFloat(box.style.top) || 0;
 
-        // 只要有甩动力度，或者停在半空，就触发抛飞/缓慢飘落
         if (speed > 200 || curT < maxT - 8) {
           startPhysics(vx, vy);
         } else {
